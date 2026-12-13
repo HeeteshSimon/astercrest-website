@@ -1,7 +1,12 @@
 export const site = {
   name: "AsterCrest",
   legalName: "AsterCrest",
-  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://astercrest.in").replace(/\/$/, ""),
+  // Canonical origin. Uses NEXT_PUBLIC_SITE_URL when set; otherwise Vercel's production
+  // domain (the custom domain once attached, the *.vercel.app address before that).
+  url: (
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://astercrest.in")
+  ).replace(/\/$/, ""),
   domains: ["astercrest.in", "astercrest.net", "astercrest.org"],
   email: "astercrest@gmail.com",
   tagline: "Engineering the next. Building what matters.",
@@ -77,7 +82,7 @@ export const principles = [
   },
   {
     title: "Transparent collaboration",
-    body: "Clear scope, regular demos and shared visibility into progress, trade-offs and risks. You always know where the work stands.",
+    body: "Clear scope, regular demos and a shared view of progress, trade-offs and risks, so you can see where the work stands at any point.",
   },
 ] as const;
 

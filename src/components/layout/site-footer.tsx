@@ -28,7 +28,7 @@ export function SiteFooter() {
 
         <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:grid-cols-3 md:col-span-7">
           <div>
-            <h2 className="font-mono text-xs uppercase tracking-[0.18em] text-text-400">Studio</h2>
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-text-400">Studio</p>
             <ul className="mt-5 space-y-3 text-sm">
               <li><Link className="text-text-100/85 transition-colors hover:text-violet" href="/">Home</Link></li>
               {mainNav.map((n) => (
@@ -39,7 +39,7 @@ export function SiteFooter() {
             </ul>
           </div>
           <div className="sm:col-span-2">
-            <h2 className="font-mono text-xs uppercase tracking-[0.18em] text-text-400">Services</h2>
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-text-400">Services</p>
             <ul className="mt-5 space-y-3 text-sm">
               {services.map((s) => (
                 <li key={s.slug}>
@@ -57,7 +57,7 @@ export function SiteFooter() {
         <div className="container-page flex flex-col gap-4 py-6 text-xs text-text-400 sm:flex-row sm:items-center sm:justify-between">
           <p>© {site.name}. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <span className="font-mono">{site.domains.join(" · ")}</span>
+            <span className="font-mono">{site.domains[0]}</span>
             <Link href="/privacy" className="transition-colors hover:text-text-100">Privacy Policy</Link>
           </div>
         </div>

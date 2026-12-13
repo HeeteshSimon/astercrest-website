@@ -47,7 +47,18 @@ export function ProjectCard({
           >
             <div className="-mb-6 [mask-image:linear-gradient(to_bottom,black_70%,transparent)]">
               <ScaledFrame>
-                <ProjectMockup slug={project.slug} />
+                {/* Cards show a zoomed detail so they differ from the case study hero. */}
+                <div className="h-[400px] w-[640px] overflow-hidden rounded-xl">
+                  <div
+                    className="h-full w-full"
+                    style={{
+                      transform: `scale(${project.cardCrop.zoom})`,
+                      transformOrigin: `${project.cardCrop.x}% ${project.cardCrop.y}%`,
+                    }}
+                  >
+                    <ProjectMockup slug={project.slug} />
+                  </div>
+                </div>
               </ScaledFrame>
             </div>
           </div>

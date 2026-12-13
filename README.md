@@ -4,7 +4,7 @@ Production website for **AsterCrest**, an independent technology studio building
 
 > Engineering the next. Building what matters.
 
-- Primary domain: `astercrest.in` (also `astercrest.net`, `astercrest.org`, redirected to the primary)
+- Primary domain: `astercrest.in` (`astercrest.net` and `astercrest.org` redirect to it once attached in Vercel)
 - Contact: `astercrest@gmail.com`
 
 ## Tech stack
@@ -64,7 +64,7 @@ npm run lint     # ESLint
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Recommended | Canonical origin, no trailing slash. Defaults to `https://astercrest.in`. Used for canonical URLs, sitemap, robots and Open Graph. |
+| `NEXT_PUBLIC_SITE_URL` | Optional | Canonical origin, no trailing slash, used for canonical URLs, sitemap, robots and Open Graph. If unset, the site uses Vercel's production domain (`VERCEL_PROJECT_PRODUCTION_URL`): the `*.vercel.app` address until a custom domain is attached, then the custom domain. Only set it to `https://astercrest.in` once that domain actually serves the site. |
 | `RESEND_API_KEY` | Yes, for the form | Server-only Resend API key. Never prefix it with `NEXT_PUBLIC_`. Without it the form returns a friendly “email us directly” message. |
 | `CONTACT_TO_EMAIL` | No | Recipient for enquiries. Defaults to `astercrest@gmail.com`. |
 | `CONTACT_FROM_EMAIL` | Yes, in production | Sender address on a domain verified in Resend, e.g. `AsterCrest Website <hello@astercrest.in>`. Defaults to Resend’s test sender `onboarding@resend.dev`. |
@@ -104,7 +104,7 @@ Preview deployments automatically serve a `Disallow: /` robots.txt (based on `VE
 2. Add `www.astercrest.in`, `astercrest.net`, `www.astercrest.net`, `astercrest.org` and `www.astercrest.org`. For each, choose **Redirect to `astercrest.in`** (308). `next.config.ts` also contains host-based permanent redirects as a fallback.
 3. At your registrar, create the DNS records Vercel shows for each domain (typically an `A` record for the apex pointing to Vercel’s IP and a `CNAME` for `www` pointing to Vercel’s DNS target). Alternatively switch the domains’ nameservers to Vercel.
 4. Wait for DNS to propagate; Vercel issues TLS certificates automatically.
-5. Keep `NEXT_PUBLIC_SITE_URL=https://astercrest.in` so canonical URLs always point at the primary domain.
+5. Make sure `astercrest.in` is the project's production domain (or set `NEXT_PUBLIC_SITE_URL=https://astercrest.in`) and redeploy, so canonical URLs point at it.
 6. After launch, submit `https://astercrest.in/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
 
 ## SEO, accessibility and performance

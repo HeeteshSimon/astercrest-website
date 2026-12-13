@@ -14,6 +14,8 @@ export type Service = {
   technologies: string[];
   deliverables: string[];
   relatedProjects: string[];
+  /** Closing line above the service's contact button. */
+  ctaLine: string;
 };
 
 export const services: Service[] = [
@@ -25,7 +27,7 @@ export const services: Service[] = [
     summary:
       "AI agents, LLM applications and knowledge systems that understand your business context and act on it reliably.",
     pitch:
-      "Turn institutional knowledge and repetitive judgement work into AI systems your teams can trust: grounded in your data, measured against real tasks and designed with people in the loop.",
+      "We build assistants and agents that answer from your own documents and data, cite their sources, and are tested against a fixed set of real questions before each release.",
     offerings: [
       "AI Agents",
       "Large Language Models",
@@ -36,8 +38,8 @@ export const services: Service[] = [
     challenges: [
       "Critical knowledge is buried across documents, wikis and inboxes, and teams lose hours finding it.",
       "Generic chatbots give confident answers that are not grounded in your policies or data.",
-      "Pilots stall because nobody can measure whether the AI is actually good enough to ship.",
-      "Security and compliance teams need control over what models see and what they can do.",
+      "Pilots stall because nobody can measure whether the AI is good enough to ship.",
+      "Security teams need control over what a model can see and which systems an agent can touch.",
     ],
     solutions: [
       {
@@ -56,28 +58,16 @@ export const services: Service[] = [
     capabilities: [
       "Agent orchestration and tool use",
       "Hybrid semantic and keyword search",
-      "Document ingestion and chunking strategies",
-      "Prompt and context engineering",
-      "LLM evaluation pipelines",
-      "Role-based access to knowledge",
-      "Model routing and cost control",
-      "Observability and tracing",
+      "Document ingestion and chunking",
+      "LLM evaluation suites",
+      "Permission-aware retrieval",
+      "Tracing of model and tool calls",
     ],
-    technologies: [
-      "Claude",
-      "OpenAI",
-      "LangGraph",
-      "LlamaIndex",
-      "pgvector",
-      "Qdrant",
-      "Python",
-      "TypeScript",
-    ],
+    technologies: ["Claude", "OpenAI embeddings", "LangGraph", "PostgreSQL + pgvector", "Cohere Rerank", "Python", "TypeScript"],
     deliverables: [
       "Production AI assistant or agent",
       "Retrieval and ingestion pipeline",
-      "Evaluation suite and quality dashboard",
-      "Guardrail and access policies",
+      "Evaluation question set and results report",
       "Architecture and operations documentation",
     ],
     relatedProjects: [
@@ -85,6 +75,7 @@ export const services: Service[] = [
       "multi-agent-business-workflow-platform",
       "intelligent-service-desk-automation",
     ],
+    ctaLine: "Have documents people keep asking about, or a multi-step task you'd like an agent to take on? Tell us what it is.",
   },
   {
     slug: "software-engineering",
@@ -94,7 +85,7 @@ export const services: Service[] = [
     summary:
       "Custom web applications, backends and APIs engineered for performance, security and long-term maintainability.",
     pitch:
-      "When off-the-shelf tools no longer fit, we design and build software around the way your business actually works, on an architecture that is ready for the next stage of growth.",
+      "When off-the-shelf tools no longer fit, we design and build software around how your business works: web applications, backend services and APIs, with tests and a deployment pipeline from the first week.",
     offerings: [
       "Custom web applications",
       "Backend development",
@@ -105,7 +96,7 @@ export const services: Service[] = [
     challenges: [
       "Teams work around rigid tools with spreadsheets and manual hand-offs.",
       "Legacy systems are hard to change and do not talk to each other.",
-      "Products slow down or become fragile as usage grows.",
+      "The product slows down or breaks under heavier use.",
       "New features take too long because the codebase has no clear structure.",
     ],
     solutions: [
@@ -124,31 +115,21 @@ export const services: Service[] = [
     ],
     capabilities: [
       "Full-stack web development",
-      "REST and GraphQL API design",
-      "Event-driven architectures",
+      "Contract-first REST APIs",
+      "Event-driven integration",
       "Authentication and authorisation",
-      "Database design and optimisation",
-      "CI/CD and infrastructure as code",
-      "Performance engineering",
-      "Legacy modernisation",
+      "Database design",
+      "CI/CD pipelines",
+      "Legacy system integration",
     ],
-    technologies: [
-      "TypeScript",
-      "Next.js",
-      "React",
-      "Node.js",
-      "Python",
-      "PostgreSQL",
-      "Docker",
-      "AWS",
-    ],
+    technologies: ["TypeScript", "Next.js", "React", "Node.js", "tRPC", "Python", "FastAPI", "PostgreSQL", "RabbitMQ", "OpenAPI", "Docker"],
     deliverables: [
       "Production web application or service",
       "API specification and developer docs",
       "Automated test suite and CI/CD pipeline",
-      "Infrastructure configuration",
       "Handover and maintenance guide",
     ],
+    ctaLine: "If a spreadsheet or a nightly export is holding a process together, that's usually where we start.",
     relatedProjects: [
       "enterprise-integration-gateway",
       "multi-agent-business-workflow-platform",
@@ -163,7 +144,7 @@ export const services: Service[] = [
     summary:
       "Workflow and document automation that removes repetitive effort while keeping people in control of the decisions that matter.",
     pitch:
-      "Free your teams from copy-paste work. We combine workflow engines, document AI and system integrations to automate end-to-end processes, with clear audit trails and human review where it counts.",
+      "We automate processes end to end: a workflow engine for the steps, document extraction for the paperwork, integrations for the systems in between, and a review queue for the cases that need a person.",
     offerings: [
       "Workflow automation",
       "Document processing",
@@ -171,10 +152,9 @@ export const services: Service[] = [
       "Business system integrations",
     ],
     challenges: [
-      "Skilled people spend their week re-keying data between systems.",
-      "Documents arrive in every format and need manual reading and routing.",
-      "Processes depend on a few individuals and break when they are away.",
-      "Existing automation is brittle and fails silently.",
+      "Skilled people spend hours a week re-keying data between systems.",
+      "Invoices, forms and emails arrive in every format and are read and routed by hand.",
+      "Existing scripts fail silently, and nobody notices until something is missing.",
     ],
     solutions: [
       {
@@ -191,32 +171,21 @@ export const services: Service[] = [
       },
     ],
     capabilities: [
-      "Process discovery and mapping",
-      "Workflow orchestration",
-      "OCR and document extraction",
+      "Process mapping",
+      "Workflow orchestration with retries",
+      "Document extraction",
       "Classification and routing",
-      "Exception handling queues",
-      "System-to-system integration",
-      "Monitoring and alerting",
+      "Review and exception queues",
       "Audit logging",
     ],
-    technologies: [
-      "Temporal",
-      "n8n",
-      "Python",
-      "TypeScript",
-      "Azure Document Intelligence",
-      "AWS Textract",
-      "PostgreSQL",
-      "Redis",
-    ],
+    technologies: ["Python", "Apache Airflow", "Celery", "AWS Textract", "Claude", "Webhooks"],
     deliverables: [
       "Automated workflow in production",
       "Document processing pipeline",
       "Review and exception interface",
-      "Operational runbook",
-      "Monitoring dashboards and alerts",
+      "Operational runbook and alerts",
     ],
+    ctaLine: "Describe the process step by step, including the parts that are done by hand today.",
     relatedProjects: [
       "intelligent-service-desk-automation",
       "automated-financial-data-processing",
@@ -231,7 +200,7 @@ export const services: Service[] = [
     summary:
       "Data pipelines, warehouses and analytics that give every team a reliable, shared view of the business.",
     pitch:
-      "Decisions are only as good as the data behind them. We build pipelines and models that consolidate your sources, enforce quality and put trustworthy insight in front of the people who need it.",
+      "We build the pipelines and models that bring your sources into one warehouse, test the data on every load, and give each team dashboards built on the same metric definitions.",
     offerings: [
       "ETL pipelines",
       "Data engineering",
@@ -241,8 +210,7 @@ export const services: Service[] = [
     challenges: [
       "Reports disagree because each team pulls data differently.",
       "Data lives in silos across SaaS tools, databases and spreadsheets.",
-      "Month-end reporting depends on fragile manual steps.",
-      "Data quality issues are discovered by customers or executives.",
+      "Month-end reporting depends on manual steps that only one person knows.",
     ],
     solutions: [
       {
@@ -250,34 +218,18 @@ export const services: Service[] = [
         body: "Scheduled and event-driven ingestion with transformation, testing and lineage built in.",
       },
       {
-        title: "A single source of truth",
-        body: "Well-modelled warehouses with documented metrics that every dashboard draws from.",
-      },
-      {
-        title: "Self-serve analytics",
-        body: "Dashboards and semantic layers that let teams answer their own questions safely.",
+        title: "One set of metric definitions",
+        body: "A modelled warehouse where each metric is defined once, documented, and used by every dashboard.",
       },
     ],
     capabilities: [
-      "Batch and streaming ingestion",
+      "Scheduled ingestion",
       "Data modelling",
-      "Data quality testing",
-      "Orchestration and scheduling",
-      "Metric and semantic layers",
+      "Data quality and freshness tests",
+      "Shared metric definitions",
       "Dashboard design",
-      "Data governance",
-      "Cost-aware warehousing",
     ],
-    technologies: [
-      "Python",
-      "SQL",
-      "dbt",
-      "Apache Airflow",
-      "DuckDB",
-      "Snowflake",
-      "BigQuery",
-      "Metabase",
-    ],
+    technologies: ["Python", "SQL", "dbt", "Apache Airflow", "Snowflake", "PostgreSQL", "Metabase"],
     deliverables: [
       "Production data pipelines",
       "Modelled data warehouse",
@@ -285,6 +237,7 @@ export const services: Service[] = [
       "BI dashboards",
       "Data dictionary and lineage docs",
     ],
+    ctaLine: "Tell us which numbers your teams argue about and where they come from.",
     relatedProjects: [
       "automated-financial-data-processing",
       "operations-analytics-hub",
@@ -299,7 +252,7 @@ export const services: Service[] = [
     summary:
       "Clear-eyed AI strategy and fast, working prototypes that prove value before you commit to a full build.",
     pitch:
-      "Move from AI curiosity to a confident decision. We assess where AI can create real value in your organisation, design the architecture to deliver it and prove it with a working prototype.",
+      "We look at your processes and data, identify where AI would save time or money, and test the strongest idea with a working prototype on your own data before you commit to a full build.",
     offerings: [
       "AI opportunity assessment",
       "Technical architecture",
@@ -309,7 +262,6 @@ export const services: Service[] = [
     challenges: [
       "Leadership wants an AI strategy but the opportunities are unclear.",
       "There are many possible use cases and no way to prioritise them.",
-      "Vendors make claims that are hard to verify.",
       "Teams need evidence before they can secure budget.",
     ],
     solutions: [
@@ -328,36 +280,22 @@ export const services: Service[] = [
     ],
     capabilities: [
       "Use-case discovery workshops",
-      "Feasibility and risk analysis",
       "Build vs buy evaluation",
-      "Model and vendor selection",
+      "Model selection and cost estimates",
       "Rapid prototyping",
-      "Evaluation design",
-      "Cost modelling",
-      "Roadmap planning",
     ],
-    technologies: [
-      "Claude",
-      "OpenAI",
-      "Open-weight models",
-      "Python",
-      "Next.js",
-      "Vector databases",
-      "Jupyter",
-      "Cloud AI platforms",
-    ],
+    technologies: ["Claude", "OpenAI", "Python", "Next.js", "PostgreSQL + pgvector"],
     deliverables: [
-      "Prioritised AI opportunity map",
+      "Prioritised list of AI opportunities",
       "Target architecture document",
       "Working proof of concept",
-      "Evaluation report",
-      "Implementation roadmap",
+      "Evaluation report and next-step plan",
     ],
     relatedProjects: [
       "enterprise-ai-knowledge-assistant",
       "multi-agent-business-workflow-platform",
-      "intelligent-service-desk-automation",
     ],
+    ctaLine: "Not sure where AI fits yet? Send us the process you'd most like to improve.",
   },
 ];
 

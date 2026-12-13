@@ -73,6 +73,10 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
   const prev = projects[(idx - 1 + projects.length) % projects.length];
   const relatedServices = project.services.map(getService).filter((s) => s !== undefined);
   const path = `/work/${project.slug}`;
+  const sections = ["overview", "problem", "solution", "architecture", "implementation", "stack"]
+    .concat(project.capabilities ? ["capabilities"] : [])
+    .concat("results");
+  const num = (id: string) => String(sections.indexOf(id) + 1).padStart(2, "0");
 
   const articleJsonLd = {
     "@context": "https://schema.org",
@@ -141,19 +145,22 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
           ))}
         </dl>
 
-        <Block id="overview" index="01" label="Overview">
+        <Block id="overview" index={num("overview")} label="Overview">
           <Reveal>
             <p className="font-display text-2xl leading-snug tracking-tight text-text-100 sm:text-[1.75rem]">{project.overview}</p>
           </Reveal>
         </Block>
 
-        <Block id="problem" index="02" label="Business problem">
+        <Block id="problem" index={num("problem")} label="The problem">
           <Reveal>
-            <p className="text-lg leading-relaxed text-text-400">{project.problem.lead}</p>
+            <figure className="rounded-2xl border-l-2 border-violet/60 bg-violet/[0.05] px-6 py-5">
+              <figcaption className="font-mono text-[0.6875rem] uppercase tracking-[0.16em] text-violet">Scenario</figcaption>
+              <p className="mt-2 text-lg leading-relaxed text-text-100/90">{project.scenario}</p>
+            </figure>
           </Reveal>
-          <RevealGroup as="ul" className="mt-8 grid gap-3 sm:grid-cols-2">
-            {project.problem.points.map((pt) => (
-              <RevealItem as="li" key={pt} className="flex gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-5 text-[0.9375rem] leading-relaxed text-text-100/85">
+          <RevealGroup as="ul" className="mt-8 space-y-4">
+            {project.problems.map((pt) => (
+              <RevealItem as="li" key={pt} className="flex gap-3 text-[0.9375rem] leading-relaxed text-text-100/85">
                 <CircleDot className="mt-1 size-4 shrink-0 text-violet/80" aria-hidden />
                 {pt}
               </RevealItem>
@@ -161,11 +168,13 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
           </RevealGroup>
         </Block>
 
-        <Block id="solution" index="03" label="Proposed solution">
+        <Block id="solution" index={num("solution")} label="Proposed solution">
           <Reveal>
             <p className="text-lg leading-relaxed text-text-400">{project.solution.lead}</p>
           </Reveal>
-          <RevealGroup className="mt-8 grid gap-4 sm:grid-cols-2">
+          <RevealGroup
+            className={`mt-8 grid gap-4 sm:grid-cols-2 ${project.solution.points.length === 3 ? "lg:grid-cols-3" : ""}`}
+          >
             {project.solution.points.map((s, i) => (
               <RevealItem key={s.title} className="surface rounded-2xl p-6">
                 <span className="font-mono text-xs text-teal">0{i + 1}</span>
@@ -178,7 +187,7 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
 
         <section id="architecture" aria-labelledby="architecture-title" className="scroll-mt-28 border-t border-white/[0.07] py-16 sm:py-20">
           <Reveal className="mb-8">
-            <p className="font-mono text-xs text-violet">04</p>
+            <p className="font-mono text-xs text-violet">{num("architecture")}</p>
             <h2 id="architecture-title" className="mt-3 font-display text-2xl font-medium tracking-tight text-text-100">
               Technical architecture
             </h2>
@@ -188,7 +197,7 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
           </Reveal>
         </section>
 
-        <Block id="implementation" index="05" label="Implementation details">
+        <Block id="implementation" index={num("implementation")} label="Implementation details">
           <ol className="divide-y divide-white/[0.07] border-y border-white/[0.07]">
             {project.implementation.map((step, i) => (
               <Reveal as="li" key={step.title} className="grid gap-3 py-7 sm:grid-cols-[4rem_1fr]">
@@ -202,7 +211,7 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
           </ol>
         </Block>
 
-        <Block id="stack" index="06" label="Technology stack">
+        <Block id="stack" index={num("stack")} label="Technology stack">
           <RevealGroup className="grid gap-4 sm:grid-cols-2">
             {project.stack.map((g) => (
               <RevealItem key={g.group} className="rounded-2xl border border-white/[0.08] bg-ink-900/60 p-6">
@@ -219,25 +228,25 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
           </RevealGroup>
         </Block>
 
-        <Block id="capabilities" index="07" label="Key capabilities">
-          <RevealGroup as="ul" className="grid gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.06] sm:grid-cols-2 lg:grid-cols-3">
-            {project.capabilities.map((c) => (
-              <RevealItem as="li" key={c.title} className="bg-ink-950 p-6 transition-colors duration-500 hover:bg-ink-900">
-                <h3 className="font-display text-base font-medium text-text-100">{c.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-text-400">{c.body}</p>
-              </RevealItem>
-            ))}
-          </RevealGroup>
-        </Block>
+        {project.capabilities && (
+          <Block id="capabilities" index={num("capabilities")} label="Key capabilities">
+            <RevealGroup as="ul" className="grid gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.06] sm:grid-cols-2 lg:grid-cols-3">
+              {project.capabilities.map((c) => (
+                <RevealItem as="li" key={c.title} className="bg-ink-950 p-6 transition-colors duration-500 hover:bg-ink-900">
+                  <h3 className="font-display text-base font-medium text-text-100">{c.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-text-400">{c.body}</p>
+                </RevealItem>
+              ))}
+            </RevealGroup>
+          </Block>
+        )}
 
-        <Block id="results" index="08" label="Demonstrated functionality">
+        <Block id="results" index={num("results")} label={project.functionality.heading}>
           <Reveal>
-            <p className="text-text-400">
-              The following functionality is implemented and demonstrated in the AsterCrest studio build.
-            </p>
+            <p className="text-text-400">{project.functionality.intro}</p>
           </Reveal>
           <RevealGroup as="ul" className="mt-6 space-y-3">
-            {project.demonstrated.map((d) => (
+            {project.functionality.items.map((d) => (
               <RevealItem as="li" key={d} className="flex gap-4 rounded-xl border border-teal/15 bg-teal/[0.04] p-5 text-[0.9375rem] leading-relaxed text-text-100/90">
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-teal/15 text-teal">
                   <Check className="size-3.5" aria-hidden />
