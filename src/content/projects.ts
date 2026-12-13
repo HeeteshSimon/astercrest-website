@@ -29,14 +29,18 @@ export type Project = {
   accent: "violet" | "teal";
   summary: string;
   tags: string[];
+  /** Where the Work-page card zooms into the mockup, so it differs from the case study hero. */
+  cardCrop: { x: number; y: number; zoom: number };
   overview: string;
-  problem: { lead: string; points: string[] };
+  /** A concrete situation the build was designed around (illustrative, not a client). */
+  scenario: string;
+  problems: string[];
   solution: { lead: string; points: { title: string; body: string }[] };
   architecture: { caption: string; layers: ArchitectureLayer[] };
   implementation: { title: string; body: string }[];
   stack: { group: string; items: string[] }[];
-  capabilities: { title: string; body: string }[];
-  demonstrated: string[];
+  capabilities?: { title: string; body: string }[];
+  functionality: { heading: string; intro: string; items: string[] };
   services: string[];
 };
 
@@ -50,103 +54,90 @@ export const projects: Project[] = [
     accent: "violet",
     summary:
       "RAG-based document intelligence platform with semantic search and conversational interaction.",
-    tags: ["RAG", "LLM", "Semantic Search", "pgvector", "Next.js"],
+    tags: ["RAG", "Claude", "pgvector", "Next.js", "Python"],
+    cardCrop: { x: 38, y: 20, zoom: 1.55 },
     overview:
-      "A studio build of a secure, conversational knowledge platform that lets employees ask questions in plain language and receive accurate answers drawn from internal documents, with every answer traced back to its source.",
-    problem: {
-      lead: "In knowledge-heavy organisations, the answer usually exists somewhere. Finding it is the problem.",
-      points: [
-        "Policies, procedures and technical documentation are spread across file shares, wikis and PDFs.",
-        "Keyword search misses relevant content when people phrase questions differently from the source.",
-        "Experienced staff become bottlenecks as colleagues interrupt them for answers.",
-        "Public AI chat tools are not an option for confidential material and cannot cite internal sources.",
-      ],
-    },
+      "A studio build of a conversational knowledge platform. Employees ask questions in plain language and get answers drawn from internal documents, with each answer linked to the passages it came from.",
+    scenario:
+      "The build is designed around a mid-sized company whose HR and operations teams answer the same policy questions every week, from expense limits to onboarding steps, while the answers sit in a few hundred PDFs and wiki pages.",
+    problems: [
+      "Keyword search misses documents when people phrase a question differently from the policy text.",
+      "A handful of experienced staff field most of the questions, which interrupts their own work.",
+      "Public chat assistants can't be used on confidential documents and can't cite internal sources.",
+    ],
     solution: {
-      lead: "A retrieval-augmented assistant that combines semantic search with a large language model, constrained to answer only from approved content.",
+      lead: "A retrieval-augmented assistant that combines search over approved documents with Claude, and is instructed to answer only from what it retrieves.",
       points: [
         {
-          title: "Unified ingestion",
-          body: "Connectors ingest PDFs, Office documents, web pages and wiki exports, then normalise, chunk and embed them with metadata preserved.",
+          title: "Ingestion",
+          body: "PDFs, Office files and wiki exports are parsed, split along their headings and embedded, with source and permission metadata kept on every chunk.",
         },
         {
           title: "Hybrid retrieval",
-          body: "Vector similarity and keyword search are combined and re-ranked so both conceptual and exact-match questions return the right passages.",
+          body: "Vector search and Postgres full-text search run side by side and are re-ranked, so both loosely worded and exact-term questions find the right passages.",
         },
         {
-          title: "Cited, conversational answers",
-          body: "Responses stream in real time with inline citations that open the exact source passage, and the assistant declines when evidence is insufficient.",
+          title: "Cited answers",
+          body: "Answers stream with numbered citations that open the source passage. If the retrieved text doesn't support an answer, the assistant says so.",
         },
         {
-          title: "Permission-aware access",
-          body: "Document-level access rules are applied at retrieval time, so users only ever receive answers from content they are allowed to see.",
+          title: "Permission filtering",
+          body: "Document access rules are applied as a filter at retrieval time, so restricted chunks are excluded before any text reaches the model.",
         },
       ],
     },
     architecture: {
       caption: "Request flow from document ingestion to cited answer",
       layers: [
-        {
-          label: "Sources",
-          nodes: [{ name: "Document stores" }, { name: "Wikis & intranet" }, { name: "PDF & Office files" }],
-        },
-        {
-          label: "Ingestion",
-          nodes: [{ name: "Parser & OCR" }, { name: "Semantic chunker" }, { name: "Embedding worker", highlight: true }],
-        },
-        {
-          label: "Knowledge layer",
-          nodes: [{ name: "Vector index", note: "pgvector", highlight: true }, { name: "Keyword index" }, { name: "ACL metadata" }],
-        },
-        {
-          label: "Reasoning",
-          nodes: [{ name: "Hybrid retriever" }, { name: "Re-ranker" }, { name: "LLM with citations", highlight: true }],
-        },
-        {
-          label: "Experience",
-          nodes: [{ name: "Chat interface" }, { name: "Source viewer" }, { name: "Feedback loop" }],
-        },
+        { label: "Sources", nodes: [{ name: "Document stores" }, { name: "Wikis & intranet" }, { name: "PDF & Office files" }] },
+        { label: "Ingestion", nodes: [{ name: "Parser" }, { name: "Heading-aware chunker" }, { name: "Embedding worker", highlight: true }] },
+        { label: "Knowledge layer", nodes: [{ name: "Vector index", note: "pgvector", highlight: true }, { name: "Full-text index" }, { name: "ACL metadata" }] },
+        { label: "Reasoning", nodes: [{ name: "Hybrid retriever" }, { name: "Re-ranker" }, { name: "Claude with citations", highlight: true }] },
+        { label: "Experience", nodes: [{ name: "Chat interface" }, { name: "Source viewer" }, { name: "Feedback capture" }] },
       ],
     },
     implementation: [
       {
         title: "Ingestion pipeline",
-        body: "A queue-backed worker parses each document, applies structure-aware chunking that respects headings and tables, and generates embeddings in batches. Re-ingestion is incremental, so only changed documents are reprocessed.",
+        body: "A Python worker pulls jobs from a Redis queue, parses each file, chunks it along headings and tables, and embeds chunks in batches. Re-ingestion compares file hashes, so only changed documents are reprocessed.",
       },
       {
-        title: "Retrieval strategy",
-        body: "Queries are expanded, run against both the vector and full-text indexes, merged with reciprocal rank fusion and re-ranked. Only the strongest passages are passed to the model to keep answers focused and token usage efficient.",
+        title: "Retrieval",
+        body: "Each query runs against the pgvector index and Postgres full-text search. Results are merged with reciprocal rank fusion and re-ranked with Cohere Rerank, and the top passages are passed to the model.",
       },
       {
         title: "Answer generation",
-        body: "A system prompt constrains the model to the supplied context and requires a citation for every claim. Responses stream to the interface, and citations are validated against retrieved passages before display.",
+        body: "The system prompt limits Claude to the supplied passages and asks for a citation per claim. Before display, each citation is checked against the passages that were actually retrieved.",
       },
       {
-        title: "Evaluation and feedback",
-        body: "A curated question set is run against every change to track answer faithfulness and retrieval quality. User feedback on answers is captured to expand the evaluation set over time.",
+        title: "Evaluation",
+        body: "A fixed question set with expected source documents runs on every change, checking whether the right documents were retrieved and whether answers stay within them.",
       },
     ],
     stack: [
-      { group: "Interface", items: ["Next.js", "TypeScript", "Tailwind CSS", "Server-sent events"] },
-      { group: "AI", items: ["Claude / OpenAI", "Embedding models", "Cross-encoder re-ranking"] },
-      { group: "Data", items: ["PostgreSQL", "pgvector", "Full-text search", "Object storage"] },
-      { group: "Platform", items: ["Python workers", "Redis queue", "Docker", "OpenTelemetry"] },
+      { group: "Interface", items: ["Next.js", "TypeScript", "Tailwind CSS"] },
+      { group: "AI", items: ["Claude (Anthropic API)", "OpenAI text-embedding-3-small", "Cohere Rerank"] },
+      { group: "Data", items: ["PostgreSQL", "pgvector", "Postgres full-text search"] },
+      { group: "Platform", items: ["Python workers", "Redis", "Docker", "OpenTelemetry"] },
     ],
     capabilities: [
-      { title: "Natural-language search", body: "Ask questions the way you would ask a colleague." },
-      { title: "Source citations", body: "Every answer links to the exact passage it came from." },
-      { title: "Multi-turn conversation", body: "Follow-up questions keep the context of the discussion." },
-      { title: "Access control", body: "Answers respect document-level permissions." },
-      { title: "Graceful uncertainty", body: "The assistant says when the sources do not contain an answer." },
-      { title: "Quality tracking", body: "Built-in evaluation and feedback capture." },
+      { title: "Plain-language questions", body: "No query syntax; people type questions in their own words." },
+      { title: "Source citations", body: "Each answer links to the passages it was drawn from." },
+      { title: "Follow-up questions", body: "The conversation keeps context across turns." },
+      { title: "Declines when unsure", body: "If the sources don't cover a question, it says so rather than guessing." },
+      { title: "Permission filtering", body: "Retrieval respects document-level access rules." },
     ],
-    demonstrated: [
-      "End-to-end ingestion of mixed-format document collections into a searchable knowledge base.",
-      "Conversational answers streamed with inline, clickable source citations.",
-      "Hybrid retrieval returning relevant passages for both conceptual and exact-term queries.",
-      "Permission filtering that excludes restricted documents from retrieval results.",
-      "An evaluation harness that scores answer faithfulness across a fixed question set.",
-    ],
+    functionality: {
+      heading: "What the build does",
+      intro: "These are the parts of the knowledge assistant that run end to end in the studio build.",
+      items: [
+        "Ingests a mixed collection of PDFs, Office files and wiki pages into one searchable index.",
+        "Streams answers with numbered citations that open the source passage.",
+        "Retrieves relevant passages for both conceptual and exact-term questions.",
+        "Excludes documents a user isn't permitted to see from retrieval results.",
+        "Runs a fixed evaluation question set against every change.",
+      ],
+    },
     services: ["ai-agentic-systems", "software-engineering", "ai-consulting-prototyping"],
   },
   {
@@ -156,38 +147,33 @@ export const projects: Project[] = [
     categories: ["ai", "automation"],
     featured: true,
     accent: "teal",
-    summary:
-      "AI-assisted ticket classification, knowledge retrieval, and resolution workflows.",
-    tags: ["Classification", "LLM", "Workflow", "Knowledge Retrieval", "Python"],
+    summary: "AI-assisted ticket classification, knowledge retrieval, and resolution workflows.",
+    tags: ["Classification", "Claude", "FastAPI", "Celery", "pgvector"],
+    cardCrop: { x: 0, y: 12, zoom: 1.5 },
     overview:
-      "A studio build of an AI layer for IT and customer service desks that reads incoming tickets, classifies and routes them, surfaces relevant knowledge and drafts responses for agents to review.",
-    problem: {
-      lead: "Service desks spend a large share of their capacity on triage rather than resolution.",
-      points: [
-        "Tickets arrive with inconsistent detail and are frequently mis-categorised.",
-        "Manual routing creates queues and hand-offs between teams.",
-        "Agents search several knowledge sources to resolve recurring issues.",
-        "Response quality varies depending on who picks up the ticket.",
-      ],
-    },
+      "A studio build of an AI layer for an IT or customer service desk. It reads incoming tickets, suggests a category, priority and team, pulls in related knowledge and drafts a reply for an agent to edit.",
+    scenario:
+      "The build is designed around an internal IT desk where most of each morning goes on reading and re-routing overnight tickets, and where the same few issues, such as VPN access and password resets, make up much of the queue.",
+    problems: [
+      "Tickets arrive with uneven detail and are often filed under the wrong category.",
+      "Manual routing adds hand-offs before anyone starts on a fix.",
+      "Agents search several places to find how a recurring issue was solved last time.",
+      "Reply quality depends on who picks up the ticket.",
+    ],
     solution: {
-      lead: "An intelligent pipeline that sits alongside the existing ticketing system and assists at every stage of the ticket lifecycle.",
+      lead: "A service that sits beside the existing ticketing system and adds suggestions at each stage, without changing where agents work.",
       points: [
         {
-          title: "Automatic classification",
-          body: "Each ticket is categorised by type, priority and owning team, with a confidence score that determines whether it is routed automatically or reviewed.",
+          title: "Classification with confidence",
+          body: "Claude returns category, priority and team as structured output with a confidence score. Above a configurable threshold the ticket is routed; below it, it goes to a triage queue.",
         },
         {
-          title: "Knowledge retrieval",
-          body: "Similar resolved tickets and relevant knowledge articles are retrieved and attached to the ticket for the agent.",
+          title: "Related knowledge",
+          body: "Similar resolved tickets and knowledge-base articles are retrieved and attached to the ticket.",
         },
         {
-          title: "Drafted resolutions",
-          body: "A suggested reply and resolution steps are drafted from retrieved knowledge, ready for the agent to edit and send.",
-        },
-        {
-          title: "Workflow actions",
-          body: "Common requests such as access changes trigger predefined, approval-gated workflows.",
+          title: "Draft replies",
+          body: "A suggested reply is drafted from the retrieved articles for the agent to edit and send.",
         },
       ],
     },
@@ -195,60 +181,49 @@ export const projects: Project[] = [
       caption: "Ticket lifecycle with AI assistance at each stage",
       layers: [
         { label: "Intake", nodes: [{ name: "Email" }, { name: "Web portal" }, { name: "Ticketing API" }] },
-        {
-          label: "Understanding",
-          nodes: [{ name: "PII redaction" }, { name: "Classifier", highlight: true }, { name: "Priority scoring" }],
-        },
-        {
-          label: "Knowledge",
-          nodes: [{ name: "Similar tickets" }, { name: "Knowledge base", highlight: true }, { name: "Runbooks" }],
-        },
-        {
-          label: "Action",
-          nodes: [{ name: "Router" }, { name: "Reply drafter", highlight: true }, { name: "Workflow engine" }],
-        },
-        { label: "People", nodes: [{ name: "Agent console" }, { name: "Approvals" }, { name: "Analytics" }] },
+        { label: "Understanding", nodes: [{ name: "PII redaction" }, { name: "Classifier", highlight: true }, { name: "Priority scoring" }] },
+        { label: "Knowledge", nodes: [{ name: "Similar tickets" }, { name: "Knowledge base", highlight: true }, { name: "Runbooks" }] },
+        { label: "Action", nodes: [{ name: "Router" }, { name: "Reply drafter", highlight: true }, { name: "Approval workflows" }] },
+        { label: "People", nodes: [{ name: "Agent console" }, { name: "Approvals" }, { name: "Queue reports" }] },
       ],
     },
     implementation: [
       {
-        title: "Integration first",
-        body: "The system connects to the ticketing platform through its API and webhooks, so agents keep working in their existing tool while AI suggestions appear alongside each ticket.",
+        title: "Webhook integration",
+        body: "The ticketing platform sends a webhook for each new ticket. A FastAPI service queues the work in Celery and writes suggestions back through the platform's API, so agents see them in their usual view.",
       },
       {
-        title: "Confidence-based routing",
-        body: "Classification combines an LLM with structured output and rule-based checks. Tickets above a configurable confidence threshold are routed automatically; the rest go to a triage queue.",
+        title: "Classification",
+        body: "Personal data is redacted before the model call. Claude's structured output is validated against the allowed categories and teams, and simple rules catch cases the model shouldn't decide alone, such as security incidents.",
       },
       {
-        title: "Retrieval over resolved history",
-        body: "Resolved tickets and knowledge articles are embedded and indexed, allowing the system to surface proven fixes for recurring problems.",
-      },
-      {
-        title: "Safe automation",
-        body: "Any workflow that changes a system requires explicit agent or manager approval, and every action is written to an audit log.",
+        title: "Gated workflows",
+        body: "Repeatable requests such as access changes can trigger a predefined workflow, but only after an agent or manager approves it. Each action is written to an audit log.",
       },
     ],
     stack: [
-      { group: "AI", items: ["LLM with structured outputs", "Embedding models", "Prompt templates"] },
+      { group: "AI", items: ["Claude (structured outputs)", "OpenAI text-embedding-3-small"] },
       { group: "Backend", items: ["Python", "FastAPI", "Celery", "Webhooks"] },
       { group: "Data", items: ["PostgreSQL", "pgvector", "Redis"] },
-      { group: "Interface", items: ["React", "TypeScript", "Ticketing platform add-on"] },
+      { group: "Interface", items: ["React", "TypeScript"] },
     ],
     capabilities: [
-      { title: "Ticket classification", body: "Category, priority and team assigned on arrival." },
-      { title: "Smart routing", body: "Confidence thresholds decide automatic versus reviewed routing." },
-      { title: "Knowledge suggestions", body: "Related articles and resolved tickets attached automatically." },
-      { title: "Draft replies", body: "Editable response drafts grounded in approved knowledge." },
-      { title: "Approval workflows", body: "Gated automation for repeatable requests." },
-      { title: "Operational insight", body: "Trends in ticket categories and recurring issues." },
+      { title: "Suggested routing", body: "Category, priority and team proposed on arrival, with a confidence score." },
+      { title: "Triage queue", body: "Low-confidence tickets wait for a person instead of being routed." },
+      { title: "Knowledge on the ticket", body: "Related articles and past tickets attached automatically." },
+      { title: "Approval before action", body: "No workflow changes a system without sign-off." },
     ],
-    demonstrated: [
-      "Classification of incoming tickets into category, priority and team with confidence scores.",
-      "Automatic routing for high-confidence tickets and a review queue for the rest.",
-      "Retrieval of similar historical tickets and relevant knowledge articles.",
-      "Drafted responses that agents can edit before sending.",
-      "Approval-gated workflow execution with a complete audit trail.",
-    ],
+    functionality: {
+      heading: "Working features",
+      intro: "In the studio build, a new ticket passes through these steps without manual input until an agent reviews it.",
+      items: [
+        "Suggests category, priority and team for each new ticket, with a confidence score.",
+        "Routes high-confidence tickets and holds the rest in a triage queue.",
+        "Attaches similar past tickets and relevant knowledge articles.",
+        "Drafts a reply the agent can edit before sending.",
+        "Runs approval-gated workflows and logs each action.",
+      ],
+    },
     services: ["intelligent-automation", "ai-agentic-systems"],
   },
   {
@@ -258,99 +233,83 @@ export const projects: Project[] = [
     categories: ["data", "automation"],
     featured: true,
     accent: "teal",
-    summary:
-      "Enterprise data extraction, transformation, validation, and reporting pipeline.",
-    tags: ["ETL", "Document AI", "Validation", "dbt", "Airflow"],
+    summary: "Enterprise data extraction, transformation, validation, and reporting pipeline.",
+    tags: ["Airflow", "AWS Textract", "dbt", "Snowflake", "Python"],
+    cardCrop: { x: 0, y: 8, zoom: 1.45 },
     overview:
-      "A studio build of an automated pipeline that captures financial data from documents and systems, transforms it into a consistent model, validates it against business rules and produces reporting-ready datasets.",
-    problem: {
-      lead: "Financial reporting often depends on manual extraction and reconciliation across many sources.",
-      points: [
-        "Invoices, statements and exports arrive in different formats and layouts.",
-        "Data is re-keyed into spreadsheets, introducing errors and delays.",
-        "Validation is manual and inconsistent across periods.",
-        "There is limited traceability from a reported figure back to its source.",
-      ],
-    },
+      "A studio build of a pipeline that extracts figures from financial documents and system exports, maps them to one data model, checks them against reconciliation rules and publishes reporting tables.",
+    scenario:
+      "The build is designed around a finance team that closes the month by re-keying supplier invoices and bank statements into spreadsheets, then spends several days reconciling totals by hand.",
+    problems: [
+      "Invoices and statements arrive in many layouts, so extraction is manual.",
+      "Re-keyed figures introduce errors that surface late in the close.",
+      "There's no easy way to trace a reported number back to its source document.",
+    ],
     solution: {
-      lead: "An orchestrated pipeline that treats every figure as traceable data, from the moment it is captured to the report it appears in.",
+      lead: "An orchestrated pipeline in which every record keeps a link to the file it came from, from capture through to the reporting tables.",
       points: [
         {
-          title: "Multi-source extraction",
-          body: "Document AI extracts fields and line items from PDFs and scans, while connectors pull structured data from accounting exports and APIs.",
+          title: "Extraction",
+          body: "AWS Textract reads header fields and line items from PDFs and scans. Connectors pull structured exports from the accounting system.",
         },
         {
-          title: "Standardised transformation",
-          body: "Raw data is mapped to a common financial model with currency, date and entity normalisation.",
+          title: "Transformation",
+          body: "dbt models map raw data to a common financial model, normalising currencies, dates and entity codes.",
         },
         {
-          title: "Rule-based validation",
-          body: "Configurable checks catch totals that do not reconcile, duplicates and out-of-range values, routing exceptions to reviewers.",
+          title: "Validation",
+          body: "Checks flag totals that don't match their line items, duplicate invoices and out-of-range values, and send them to a review queue.",
         },
         {
-          title: "Reporting-ready outputs",
-          body: "Clean, versioned datasets feed dashboards and scheduled reports, with lineage back to source documents.",
+          title: "Reporting tables",
+          body: "Validated data is published to Snowflake tables that feed Metabase dashboards.",
         },
       ],
     },
     architecture: {
-      caption: "From raw documents to validated reporting datasets",
+      caption: "From raw documents to validated reporting tables",
       layers: [
-        { label: "Sources", nodes: [{ name: "Invoices & statements" }, { name: "Accounting exports" }, { name: "Bank feeds" }] },
-        {
-          label: "Extract",
-          nodes: [{ name: "Document AI", highlight: true }, { name: "API connectors" }, { name: "File watchers" }],
-        },
-        {
-          label: "Transform",
-          nodes: [{ name: "Staging" }, { name: "dbt models", highlight: true }, { name: "Normalisation" }],
-        },
-        {
-          label: "Validate",
-          nodes: [{ name: "Rule engine", highlight: true }, { name: "Reconciliation" }, { name: "Exception queue" }],
-        },
-        { label: "Deliver", nodes: [{ name: "Warehouse" }, { name: "BI dashboards" }, { name: "Scheduled reports" }] },
+        { label: "Sources", nodes: [{ name: "Invoices & statements" }, { name: "Accounting exports" }, { name: "Bank files" }] },
+        { label: "Extract", nodes: [{ name: "AWS Textract", highlight: true }, { name: "API connectors" }, { name: "File watchers" }] },
+        { label: "Transform", nodes: [{ name: "Staging" }, { name: "dbt models", highlight: true }, { name: "Normalisation" }] },
+        { label: "Validate", nodes: [{ name: "dbt tests", highlight: true }, { name: "Reconciliation" }, { name: "Review queue" }] },
+        { label: "Deliver", nodes: [{ name: "Snowflake" }, { name: "Metabase" }, { name: "Scheduled reports" }] },
       ],
     },
     implementation: [
       {
         title: "Orchestration",
-        body: "Airflow schedules and monitors each stage, with retries, alerting and backfills so historical periods can be reprocessed reliably.",
+        body: "Airflow schedules each stage with retries and alerts, and supports backfills so a past period can be reprocessed.",
       },
       {
-        title: "Extraction with confidence",
-        body: "Extracted fields carry confidence scores. Low-confidence values are routed to a review interface rather than silently accepted.",
+        title: "Confidence thresholds",
+        body: "Textract returns a confidence score per field. Fields below the threshold go to a review screen instead of being accepted automatically. Claude is used only to normalise free-text fields such as supplier names.",
       },
       {
-        title: "Tested transformations",
-        body: "dbt models define the financial data model, with schema tests and custom tests enforcing uniqueness, referential integrity and reconciliation rules.",
+        title: "Tested models",
+        body: "dbt schema tests cover uniqueness and referential integrity, and custom tests check that invoice totals equal the sum of their lines.",
       },
       {
-        title: "Lineage and audit",
-        body: "Every record keeps a reference to its source file and pipeline run, so any reported figure can be traced back to its origin.",
+        title: "Lineage",
+        body: "Each row keeps the source file path and the Airflow run ID, so a reported figure can be traced to the document it came from.",
       },
     ],
     stack: [
       { group: "Orchestration", items: ["Apache Airflow", "Python", "Docker"] },
-      { group: "Extraction", items: ["Document AI / OCR", "LLM field extraction", "REST connectors"] },
-      { group: "Transformation", items: ["dbt", "SQL", "Great Expectations"] },
-      { group: "Storage & BI", items: ["PostgreSQL", "Snowflake / BigQuery", "Metabase"] },
+      { group: "Extraction", items: ["AWS Textract", "Claude (field normalisation)", "REST connectors"] },
+      { group: "Transformation", items: ["dbt", "SQL", "dbt tests"] },
+      { group: "Storage & BI", items: ["PostgreSQL (staging)", "Snowflake", "Metabase"] },
     ],
-    capabilities: [
-      { title: "Document extraction", body: "Header fields and line items captured from PDFs and scans." },
-      { title: "Data normalisation", body: "Consistent currencies, dates, entities and accounts." },
-      { title: "Automated validation", body: "Reconciliation and business-rule checks on every run." },
-      { title: "Exception review", body: "A focused queue for items that need a human decision." },
-      { title: "Full lineage", body: "Trace any figure back to its source document." },
-      { title: "Scheduled reporting", body: "Reporting datasets refreshed on a reliable schedule." },
-    ],
-    demonstrated: [
-      "Extraction of structured fields and line items from varied financial document layouts.",
-      "Transformation of multi-source data into a single, documented financial model.",
-      "Automated validation that flags unreconciled totals and duplicate records.",
-      "An exception queue for low-confidence extractions and failed checks.",
-      "Record-level lineage from report back to originating document.",
-    ],
+    functionality: {
+      heading: "What runs today",
+      intro: "The studio build processes a sample set of invoices and statements end to end.",
+      items: [
+        "Extracts header fields and line items from varied invoice layouts.",
+        "Maps documents and exports to one documented financial model.",
+        "Flags unreconciled totals and duplicate invoices for review.",
+        "Keeps a link from every reported row back to its source file.",
+      ],
+    },
     services: ["data-analytics", "intelligent-automation"],
   },
   {
@@ -362,36 +321,31 @@ export const projects: Project[] = [
     accent: "violet",
     summary:
       "Coordinated AI agents for multi-step business operations and intelligent task execution.",
-    tags: ["AI Agents", "Orchestration", "Tool Use", "LangGraph", "TypeScript"],
+    tags: ["AI Agents", "LangGraph", "Claude", "TypeScript", "tRPC"],
+    cardCrop: { x: 0, y: 10, zoom: 1.4 },
     overview:
-      "A studio build of a platform where specialised AI agents collaborate on multi-step business tasks, such as research, drafting, data lookup and review, under a coordinating planner with human checkpoints.",
-    problem: {
-      lead: "Many business operations involve several steps, systems and judgement calls that single-prompt AI cannot handle reliably.",
-      points: [
-        "Multi-step tasks span research, data gathering, drafting and approval.",
-        "A single AI model struggles to stay accurate across long, complex tasks.",
-        "Automation tools handle fixed flows but not tasks that need reasoning.",
-        "Teams need visibility and control over what AI is doing on their behalf.",
-      ],
-    },
+      "A studio build of a platform where a planning agent breaks a business task into steps and hands each one to a specialised agent, with checkpoints where a person approves the work before it continues.",
+    scenario:
+      "The build is designed around a sales operations team preparing account briefs before renewal calls: pulling usage data, reading recent support tickets, summarising them and getting a manager's sign-off.",
+    problems: [
+      "The task spans several systems and takes an analyst a couple of hours per account.",
+      "A single prompt can't reliably handle research, data lookups and writing in one pass.",
+      "Managers need to see and correct what the AI did before anything goes to a customer.",
+    ],
     solution: {
-      lead: "A coordinated multi-agent system where a planner decomposes work and delegates each step to a specialised agent with the right tools and permissions.",
+      lead: "A planner agent decomposes the task and delegates each step to an agent that has only the tools and data that step needs.",
       points: [
         {
           title: "Planner and specialists",
-          body: "A planning agent breaks objectives into steps and assigns them to research, data, writing and review agents.",
+          body: "The planner assigns steps to research, data and writing agents, then to a reviewer agent that checks the draft against the source data.",
         },
         {
-          title: "Governed tool access",
-          body: "Each agent can only use the tools and data it has been granted, defined in a central registry.",
+          title: "Scoped tool access",
+          body: "Tools are defined in a registry with typed inputs. An agent can call only the tools it has been granted.",
         },
         {
-          title: "Shared task state",
-          body: "Agents read from and write to a shared, persisted task state, so work can pause, resume and be inspected at any point.",
-        },
-        {
-          title: "Human checkpoints",
-          body: "Configurable approval steps let people review and redirect work before consequential actions are taken.",
+          title: "Pause and resume",
+          body: "Task state is stored in Postgres, so a workflow can stop for approval and pick up where it left off.",
         },
       ],
     },
@@ -399,60 +353,54 @@ export const projects: Project[] = [
       caption: "Planner-led orchestration of specialised agents",
       layers: [
         { label: "Request", nodes: [{ name: "Task intake" }, { name: "Objective parser" }, { name: "Policy check" }] },
-        {
-          label: "Orchestration",
-          nodes: [{ name: "Planner agent", highlight: true }, { name: "Task graph" }, { name: "State store" }],
-        },
-        {
-          label: "Specialists",
-          nodes: [{ name: "Research agent" }, { name: "Data agent", highlight: true }, { name: "Writer & reviewer" }],
-        },
-        {
-          label: "Tools",
-          nodes: [{ name: "Business APIs" }, { name: "Knowledge search" }, { name: "Tool registry", highlight: true }],
-        },
+        { label: "Orchestration", nodes: [{ name: "Planner agent", highlight: true }, { name: "State graph" }, { name: "State store" }] },
+        { label: "Specialists", nodes: [{ name: "Research agent" }, { name: "Data agent", highlight: true }, { name: "Writer & reviewer" }] },
+        { label: "Tools", nodes: [{ name: "Business APIs" }, { name: "Knowledge search" }, { name: "Tool registry", highlight: true }] },
         { label: "Control", nodes: [{ name: "Approvals" }, { name: "Trace viewer" }, { name: "Audit log" }] },
       ],
     },
     implementation: [
       {
-        title: "Graph-based orchestration",
-        body: "Workflows are modelled as a state graph, which makes branching, retries and human interrupts explicit and testable rather than hidden in prompts.",
+        title: "State graph",
+        body: "Workflows are LangGraph state graphs, so branches, retries and human interrupts are explicit nodes that can be unit-tested, rather than instructions hidden in a prompt.",
       },
       {
-        title: "Typed tool contracts",
-        body: "Every tool exposes a typed schema, validated inputs and scoped credentials. Agents cannot call tools outside their grant.",
+        title: "Typed tools",
+        body: "Each tool has a Zod schema, validated inputs and its own credentials. Calls outside an agent's grant are rejected before they run.",
       },
       {
-        title: "Observability",
-        body: "Each agent step, tool call and model response is traced, giving operators a step-by-step timeline of how a result was produced.",
+        title: "Tracing",
+        body: "Every agent step, tool call and model response is traced with OpenTelemetry and shown as a timeline in the operator view.",
       },
       {
-        title: "Evaluation scenarios",
-        body: "Representative business tasks are replayed against new versions to check completion quality and catch regressions before release.",
+        title: "Scenario replays",
+        body: "A set of recorded tasks is replayed against each new version to catch regressions in task completion.",
       },
     ],
     stack: [
-      { group: "Agents", items: ["LangGraph", "Claude / OpenAI", "Structured tool calling"] },
-      { group: "Application", items: ["TypeScript", "Next.js", "Node.js", "tRPC"] },
-      { group: "State & data", items: ["PostgreSQL", "Redis", "Vector search"] },
-      { group: "Operations", items: ["OpenTelemetry", "Docker", "Evaluation harness"] },
+      { group: "Agents", items: ["LangGraph.js", "Claude (tool use)"] },
+      { group: "Application", items: ["TypeScript", "Next.js", "Node.js", "tRPC", "Zod"] },
+      { group: "State & data", items: ["PostgreSQL", "Redis", "pgvector"] },
+      { group: "Operations", items: ["OpenTelemetry", "Docker"] },
     ],
     capabilities: [
-      { title: "Task decomposition", body: "Objectives broken into ordered, inspectable steps." },
-      { title: "Specialised agents", body: "Each agent focused on one kind of work." },
-      { title: "Governed tool use", body: "Least-privilege access to systems and data." },
-      { title: "Pause and resume", body: "Persistent state for long-running work." },
-      { title: "Human approvals", body: "Checkpoints before consequential actions." },
-      { title: "Full traceability", body: "Every step and decision recorded." },
+      { title: "Task decomposition", body: "Objectives broken into ordered steps you can inspect." },
+      { title: "Least-privilege tools", body: "Each agent sees only the systems its step needs." },
+      { title: "Human checkpoints", body: "Approval before anything is sent or changed." },
+      { title: "Step-by-step traces", body: "A timeline of every decision and tool call." },
+      { title: "Long-running tasks", body: "Persisted state lets work pause and resume." },
+      { title: "Regression replays", body: "Recorded tasks re-run against each release." },
     ],
-    demonstrated: [
-      "Planner-driven decomposition of multi-step business objectives.",
-      "Delegation of steps to specialised agents with scoped tool access.",
-      "Persisted task state allowing workflows to pause for approval and resume.",
-      "Step-by-step execution traces for every task.",
-      "Scenario-based evaluation of end-to-end task completion.",
-    ],
+    functionality: {
+      heading: "What the build does",
+      intro: "Running the account-brief scenario, the studio build:",
+      items: [
+        "Breaks the request into research, data, writing and review steps.",
+        "Delegates each step to an agent with scoped tool access.",
+        "Pauses for manager approval and resumes from stored state.",
+        "Records a step-by-step trace of every run.",
+      ],
+    },
     services: ["ai-agentic-systems", "intelligent-automation", "software-engineering"],
   },
   {
@@ -464,64 +412,56 @@ export const projects: Project[] = [
     accent: "teal",
     summary:
       "A unified analytics layer that consolidates operational data into governed metrics and self-serve dashboards.",
-    tags: ["Data Warehouse", "dbt", "Semantic Layer", "BI", "Airflow"],
+    tags: ["Snowflake", "dbt", "Airflow", "Metabase"],
+    cardCrop: { x: 0, y: 0, zoom: 1.6 },
     overview:
-      "A studio build of an analytics platform that brings operational data from SaaS tools and internal databases into one warehouse, defines shared metrics once and serves them through fast, self-serve dashboards.",
-    problem: {
-      lead: "When every team calculates its own numbers, meetings turn into debates about whose figures are right.",
-      points: [
-        "Operational data is spread across CRM, support, billing and internal systems.",
-        "Metric definitions differ between teams and reports.",
-        "Analysts spend most of their time preparing data rather than analysing it.",
-        "Dashboards are slow and break when source systems change.",
-      ],
-    },
+      "A studio build of an analytics stack that loads data from CRM, support and product systems into Snowflake, defines each business metric once in dbt and serves it through Metabase dashboards.",
+    scenario:
+      "The build is designed around a company where sales, support and finance each report a different number for active customers, because each team exports and filters the data its own way.",
+    problems: [
+      "Operational data sits in separate SaaS tools and an internal database.",
+      "Metric definitions differ from team to team.",
+      "Analysts spend most of their time preparing data, and dashboards break when a source changes.",
+    ],
     solution: {
-      lead: "A governed analytics stack with a single, documented definition for every business metric.",
+      lead: "One warehouse, one modelling layer and one definition per metric, with tests that run on every load.",
       points: [
-        { title: "Centralised ingestion", body: "Scheduled connectors load data from each source into a raw layer in the warehouse." },
-        { title: "Modelled data", body: "Layered dbt models clean, join and conform data into well-documented business entities." },
-        { title: "Semantic metric layer", body: "Key metrics are defined once and reused consistently across every dashboard." },
-        { title: "Self-serve dashboards", body: "Teams explore governed data through fast dashboards without writing SQL." },
+        { title: "Central ingestion", body: "Airflow loads each source into a raw schema in Snowflake on a schedule." },
+        { title: "Modelled data", body: "Layered dbt models clean, join and document the core entities: customers, accounts, tickets and invoices." },
+        { title: "Shared metrics", body: "Metrics such as active customers are defined once in the dbt Semantic Layer and reused by every dashboard." },
+        { title: "Self-serve dashboards", body: "Teams filter and explore in Metabase without writing SQL." },
       ],
     },
     architecture: {
       caption: "Layered analytics architecture",
       layers: [
         { label: "Sources", nodes: [{ name: "CRM" }, { name: "Support desk" }, { name: "Product database" }] },
-        { label: "Ingest", nodes: [{ name: "Connectors" }, { name: "Airflow", highlight: true }, { name: "Raw layer" }] },
+        { label: "Ingest", nodes: [{ name: "Connectors" }, { name: "Airflow", highlight: true }, { name: "Raw schema" }] },
         { label: "Model", nodes: [{ name: "Staging" }, { name: "dbt marts", highlight: true }, { name: "Tests" }] },
         { label: "Metrics", nodes: [{ name: "Semantic layer", highlight: true }, { name: "Definitions" }, { name: "Access rules" }] },
         { label: "Consume", nodes: [{ name: "Dashboards" }, { name: "Alerts" }, { name: "Exports" }] },
       ],
     },
     implementation: [
-      { title: "Layered modelling", body: "Staging, intermediate and mart layers keep transformations readable and make each change easy to review and test." },
-      { title: "Data contracts", body: "Schema tests and freshness checks run on every load, alerting the team before broken data reaches a dashboard." },
-      { title: "Metric governance", body: "Metric definitions live in version control alongside the models, with owners and descriptions." },
-      { title: "Performance", body: "Incremental models and pre-aggregated marts keep dashboards responsive as data volumes grow." },
+      { title: "Layered models", body: "Staging, intermediate and mart layers keep each transformation small enough to review and test on its own." },
+      { title: "Freshness and schema checks", body: "dbt tests and source freshness checks run after each load and send an alert before a broken table reaches a dashboard." },
+      { title: "Metrics in version control", body: "Metric definitions live in the same repository as the models, each with an owner and a description." },
     ],
     stack: [
-      { group: "Ingestion", items: ["Airflow", "Python", "API connectors"] },
-      { group: "Warehouse", items: ["Snowflake / BigQuery", "dbt", "SQL"] },
-      { group: "Quality", items: ["dbt tests", "Freshness checks", "Alerting"] },
-      { group: "Analytics", items: ["Semantic layer", "Metabase", "Scheduled reports"] },
+      { group: "Ingestion", items: ["Apache Airflow", "Python"] },
+      { group: "Warehouse", items: ["Snowflake", "dbt", "SQL"] },
+      { group: "Analytics", items: ["dbt Semantic Layer", "Metabase"] },
     ],
-    capabilities: [
-      { title: "One source of truth", body: "All teams report from the same governed data." },
-      { title: "Shared metrics", body: "Definitions written once, reused everywhere." },
-      { title: "Data quality alerts", body: "Problems detected before they reach decision-makers." },
-      { title: "Self-serve exploration", body: "Answers without waiting on an analyst." },
-      { title: "Documented lineage", body: "See where every number comes from." },
-      { title: "Scalable performance", body: "Incremental processing as data grows." },
-    ],
-    demonstrated: [
-      "Consolidation of multiple operational sources into a single warehouse.",
-      "Layered, tested data models with documented business entities.",
-      "Centrally defined metrics reused across dashboards.",
-      "Automated freshness and schema checks with alerting.",
-      "Interactive dashboards for operational performance.",
-    ],
+    functionality: {
+      heading: "In the build",
+      intro: "Using sample CRM, support and product data, the studio build:",
+      items: [
+        "Loads three source systems into one Snowflake warehouse.",
+        "Models customers, accounts, tickets and invoices as tested dbt marts.",
+        "Serves centrally defined metrics to Metabase dashboards.",
+        "Alerts when a source is late or a schema test fails.",
+      ],
+    },
     services: ["data-analytics", "software-engineering"],
   },
   {
@@ -533,64 +473,61 @@ export const projects: Project[] = [
     accent: "violet",
     summary:
       "An event-driven integration layer that connects core business systems through secure, versioned APIs.",
-    tags: ["APIs", "Event-Driven", "Node.js", "Integrations", "Observability"],
+    tags: ["Node.js", "OpenAPI", "RabbitMQ", "PostgreSQL"],
+    cardCrop: { x: 0, y: 58, zoom: 1.55 },
     overview:
-      "A studio build of a central integration gateway that synchronises data between ERP, CRM and operational systems, exposing clean, versioned APIs and reacting to changes through events instead of nightly batch jobs.",
-    problem: {
-      lead: "Point-to-point integrations multiply until no one is sure what depends on what.",
-      points: [
-        "Systems are connected through fragile scripts and scheduled file transfers.",
-        "Data is out of sync between systems for hours or days.",
-        "Each new integration duplicates authentication, mapping and error handling.",
-        "Failures are discovered late, often by the people relying on the data.",
-      ],
-    },
+      "A studio build of an integration gateway that syncs customers, orders and invoices between an ERP, a CRM and operational apps, using versioned APIs and events instead of nightly file transfers.",
+    scenario:
+      "The build is designed around a distributor whose ERP and CRM are linked by nightly CSV exports, so a new order placed in the morning doesn't reach the warehouse app until the next day.",
+    problems: [
+      "Systems are linked by scripts and scheduled file transfers that fail silently.",
+      "Each new integration repeats its own authentication, mapping and error handling.",
+    ],
     solution: {
-      lead: "A single integration layer with shared conventions for APIs, events, mapping and monitoring.",
+      lead: "One integration layer with shared conventions for APIs, events, mapping and monitoring.",
       points: [
-        { title: "Unified API layer", body: "Versioned, documented APIs expose core business entities to internal and partner applications." },
-        { title: "Event-driven sync", body: "Changes in one system publish events that update downstream systems in near real time." },
-        { title: "Reusable connectors", body: "Connectors share authentication, mapping, retry and rate-limit handling." },
-        { title: "Operational visibility", body: "Dashboards and alerts show the health of every integration and message flow." },
+        { title: "Versioned APIs", body: "Documented REST APIs expose customers, orders and invoices to internal apps and partners." },
+        { title: "Event-driven sync", body: "A change in one system publishes an event to RabbitMQ, and subscribers update the other systems within seconds." },
+        { title: "Shared connectors", body: "Connectors reuse common code for authentication, mapping, retries and rate limits." },
       ],
     },
     architecture: {
       caption: "Hub-and-spoke integration with event-driven synchronisation",
       layers: [
         { label: "Systems", nodes: [{ name: "ERP" }, { name: "CRM" }, { name: "Operations apps" }] },
-        { label: "Connectors", nodes: [{ name: "Adapters" }, { name: "Mapping", highlight: true }, { name: "Auth vault" }] },
-        { label: "Core", nodes: [{ name: "API gateway", highlight: true }, { name: "Event bus" }, { name: "Workflow engine" }] },
-        { label: "Reliability", nodes: [{ name: "Retry queues" }, { name: "Dead-letter", highlight: true }, { name: "Idempotency" }] },
-        { label: "Consumers", nodes: [{ name: "Internal apps" }, { name: "Partner APIs" }, { name: "Monitoring" }] },
+        { label: "Connectors", nodes: [{ name: "Adapters" }, { name: "Mapping", highlight: true }, { name: "Secrets store" }] },
+        { label: "Core", nodes: [{ name: "API gateway", highlight: true }, { name: "RabbitMQ" }, { name: "Workflow engine" }] },
+        { label: "Reliability", nodes: [{ name: "Retry queues" }, { name: "Dead-letter queue", highlight: true }, { name: "Idempotency keys" }] },
+        { label: "Consumers", nodes: [{ name: "Internal apps" }, { name: "Partner APIs" }, { name: "Grafana" }] },
       ],
     },
     implementation: [
-      { title: "Contract-first APIs", body: "OpenAPI specifications are written before code, then used to generate documentation, client SDKs and contract tests." },
-      { title: "Reliable messaging", body: "Events are processed idempotently with retries and dead-letter queues, so transient failures never lose data." },
-      { title: "Canonical data model", body: "A shared model for customers, orders and products reduces each integration to a single mapping." },
-      { title: "End-to-end tracing", body: "Correlation IDs follow each message across systems, making it easy to diagnose where a sync failed." },
+      { title: "Contract-first APIs", body: "OpenAPI specs are written before the code and used to generate documentation, typed clients and contract tests." },
+      { title: "Retries and dead-lettering", body: "Consumers use idempotency keys and retry with backoff. Messages that keep failing move to a dead-letter queue, where they can be inspected and replayed instead of being dropped." },
+      { title: "Canonical model", body: "A shared model for customers, orders and products means each system needs one mapping, not one per partner system." },
+      { title: "Correlation IDs", body: "A correlation ID follows each message across systems, so a failed sync can be traced in Grafana to the step where it broke." },
     ],
     stack: [
       { group: "Services", items: ["Node.js", "TypeScript", "OpenAPI"] },
-      { group: "Messaging", items: ["Event bus", "Message queues", "Webhooks"] },
+      { group: "Messaging", items: ["RabbitMQ", "Webhooks"] },
       { group: "Data", items: ["PostgreSQL", "Redis"] },
       { group: "Operations", items: ["Docker", "OpenTelemetry", "Grafana"] },
     ],
     capabilities: [
-      { title: "Versioned APIs", body: "Stable interfaces for internal and partner use." },
-      { title: "Near real-time sync", body: "Event-driven updates replace batch transfers." },
-      { title: "Resilient delivery", body: "Retries, idempotency and dead-letter handling." },
-      { title: "Reusable connectors", body: "New integrations built on shared foundations." },
-      { title: "Health monitoring", body: "Live status for every integration flow." },
-      { title: "Traceable messages", body: "Follow any record across systems." },
+      { title: "Near real-time sync", body: "Events replace nightly batch transfers." },
+      { title: "Replayable failures", body: "Failed messages are held for inspection and replay." },
+      { title: "One mapping per system", body: "A canonical model keeps integrations small." },
     ],
-    demonstrated: [
-      "Contract-first REST APIs with generated documentation.",
-      "Event-driven synchronisation of records between connected systems.",
-      "Retry and dead-letter handling that preserves failed messages for replay.",
-      "Correlation-ID tracing across the full integration path.",
-      "A monitoring view of integration health and throughput.",
-    ],
+    functionality: {
+      heading: "Working features",
+      intro: "Between a sample ERP, CRM and warehouse app, the studio build:",
+      items: [
+        "Serves contract-first REST APIs with generated documentation.",
+        "Syncs records between systems through RabbitMQ events.",
+        "Moves repeatedly failing messages to a dead-letter queue for replay.",
+        "Traces each message across systems by correlation ID.",
+      ],
+    },
     services: ["software-engineering", "intelligent-automation", "data-analytics"],
   },
 ];

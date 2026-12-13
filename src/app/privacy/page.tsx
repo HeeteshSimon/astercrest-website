@@ -20,7 +20,7 @@ const sections = [
       <>
         <p>
           This Privacy Policy explains how {site.name} (&quot;we&quot;, &quot;us&quot;) handles personal information
-          when you visit {site.domains.join(", ")} or contact us through this website. We collect as little personal
+          when you visit {site.domains[0]} or contact us through this website. We collect as little personal
           information as possible and use it only to respond to you and run the website.
         </p>
       </>

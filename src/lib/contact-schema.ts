@@ -1,12 +1,16 @@
 import { z } from "zod";
 import { serviceOptions } from "@/content/services";
 
+export const budgetRanges = {
+  USD: ["Under $5,000", "$5,000 – $15,000", "$15,000 – $50,000", "$50,000+", "Not sure yet"],
+  INR: ["Under ₹4 lakh", "₹4 – 12 lakh", "₹12 – 40 lakh", "₹40 lakh+", "Not sure yet"],
+} as const;
+
+export type BudgetCurrency = keyof typeof budgetRanges;
+
 export const budgetOptions = [
-  "Under $5,000",
-  "$5,000 – $15,000",
-  "$15,000 – $50,000",
-  "$50,000+",
-  "Not sure yet",
+  ...budgetRanges.USD,
+  ...budgetRanges.INR.filter((o) => o !== "Not sure yet"),
 ] as const;
 
 /** Shared between the client form and the server route so rules never drift. */

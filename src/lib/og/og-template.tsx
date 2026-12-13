@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { site } from "@/content/site";
 
 export const ogSize = { width: 1200, height: 630 };
 
@@ -82,7 +83,7 @@ export async function renderOg({
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 22, color: "#94A3B8" }}>
           <div style={{ display: "flex" }}>Engineering the next. Building what matters.</div>
-          <div style={{ display: "flex", color: "#F8FAFC" }}>astercrest.in</div>
+          <div style={{ display: "flex", color: "#F8FAFC" }}>{new URL(site.url).host}</div>
         </div>
       </div>
     ),

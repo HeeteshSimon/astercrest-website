@@ -51,10 +51,10 @@ export default function ServicesPage() {
         breadcrumb={[{ name: "Home", href: "/" }, { name: "Services" }]}
         title={
           <>
-            Capabilities built for <span className="text-gradient">real business outcomes.</span>
+            What we build, <span className="text-gradient">and how we build it.</span>
           </>
         }
-        description="Whether you need a production AI agent, a custom platform or a data foundation you can trust, we bring the strategy, design and engineering to deliver it."
+        description="AI assistants and agents, custom software, process automation and data pipelines. Each service below covers the problems it addresses, what we deliver and the tools we use."
       >
         <ul className="flex flex-wrap gap-2">
           {services.map((s) => (

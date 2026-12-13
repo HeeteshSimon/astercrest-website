@@ -115,8 +115,7 @@ export function ServiceDetail({ service }: { service: Service }) {
 
       <Reveal className="mt-12 flex flex-col gap-5 rounded-2xl border border-violet/20 bg-gradient-to-r from-violet/[0.08] via-transparent to-teal/[0.05] p-7 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-xl font-display text-lg leading-snug text-text-100">
-          Exploring {service.title.toLowerCase().replace("ai ", "AI ")}? Tell us about the challenge and we&apos;ll
-          outline a practical approach.
+          {service.ctaLine}
         </p>
         <div className="flex shrink-0 flex-wrap items-center gap-4">
           <Button asChild size="lg">

@@ -5,7 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion } from "motion/react";
 import { AlertCircle, ArrowRight, CheckCircle2, Loader2, Mail } from "lucide-react";
-import { budgetOptions, contactFormSchema, type ContactFormValues } from "@/lib/contact-schema";
+import { budgetRanges, contactFormSchema, type BudgetCurrency, type ContactFormValues } from "@/lib/contact-schema";
 import { serviceOptions, services } from "@/content/services";
 import { site } from "@/content/site";
 import { Input } from "@/components/ui/input";
@@ -43,6 +43,7 @@ export function ContactForm() {
   const uid = useId();
   const id = (n: string) => `${uid}-${n}`;
   const [status, setStatus] = useState<Status>({ state: "idle" });
+  const [currency, setCurrency] = useState<BudgetCurrency>("USD");
   const startedAt = useRef<number>(0);
   const statusRef = useRef<HTMLDivElement>(null);
 
@@ -237,9 +238,31 @@ export function ContactForm() {
           <FieldError id={id("service-error")} message={errors.service?.message} />
         </div>
         <div className="space-y-2.5">
-          <Label htmlFor={id("budget")} className="text-text-100/90">
-            Estimated budget <span className="font-normal text-text-400">(optional)</span>
-          </Label>
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor={id("budget")} className="text-text-100/90">
+              Estimated budget <span className="font-normal text-text-400">(optional)</span>
+            </Label>
+            <div role="group" aria-label="Budget currency" className="flex rounded-full border border-white/10 p-0.5 text-[0.6875rem]">
+              {(Object.keys(budgetRanges) as BudgetCurrency[]).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={currency === c}
+                  onClick={() => {
+                    if (c === currency) return;
+                    setCurrency(c);
+                    setValue("budget", "");
+                  }}
+                  className={cn(
+                    "rounded-full px-2.5 py-0.5 font-mono transition-colors",
+                    currency === c ? "bg-white/10 text-text-100" : "text-text-400 hover:text-text-100",
+                  )}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          </div>
           <Controller
             control={control}
             name="budget"
@@ -249,7 +272,7 @@ export function ContactForm() {
                   <SelectValue placeholder="Select a range" />
                 </SelectTrigger>
                 <SelectContent position="popper" className="rounded-xl border-white/10 bg-popover">
-                  {budgetOptions.map((o) => (
+                  {budgetRanges[currency].map((o) => (
                     <SelectItem key={o} value={o} className="rounded-lg py-2.5">
                       {o}
                     </SelectItem>

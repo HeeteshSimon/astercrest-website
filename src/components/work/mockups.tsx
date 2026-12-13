@@ -233,8 +233,19 @@ export function FinancialPipelineMockup() {
             ))}
           </div>
           <div className="flex flex-col rounded-lg border border-white/[0.07] bg-white/[0.02] p-2.5">
-            <p className="mb-2 font-mono text-[8px] uppercase tracking-widest text-text-400">Records per run</p>
-            <div className="flex flex-1 items-end gap-1">
+            <div className="mb-2 flex items-baseline justify-between">
+              <p className="font-mono text-[8px] uppercase tracking-widest text-text-400">Records per run</p>
+              <span className="font-display text-[12px] text-text-100">
+                1,760 <span className="font-mono text-[8px] text-text-400">latest</span>
+              </span>
+            </div>
+            <div className="flex flex-1 gap-1.5">
+              <div className="flex flex-col justify-between pb-0.5 text-right font-mono text-[7px] text-text-400">
+                <span>2k</span>
+                <span>1k</span>
+                <span>0</span>
+              </div>
+              <div className="flex flex-1 items-end gap-1 border-b border-l border-white/10 pl-1">
               {[38, 52, 44, 66, 58, 74, 62, 80, 70, 88].map((h, i) => (
                 <span
                   key={i}
@@ -242,6 +253,7 @@ export function FinancialPipelineMockup() {
                   style={{ height: `${h}%` }}
                 />
               ))}
+              </div>
             </div>
             <div className="mt-2 rounded-md bg-amber-300/10 px-2 py-1 text-amber-200/90">1 item sent to review</div>
           </div>

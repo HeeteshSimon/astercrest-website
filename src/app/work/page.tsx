@@ -42,7 +42,7 @@ export default function WorkPage() {
         breadcrumb={[{ name: "Home", href: "/" }, { name: "Work" }]}
         title={
           <>
-            Engineering that <span className="text-gradient">speaks for itself.</span>
+            Six studio builds, <span className="text-gradient">documented in detail.</span>
           </>
         }
         description="A portfolio of AsterCrest studio builds across AI, software, automation and data. Each one is fully designed and engineered by the studio, with a detailed case study of the problem, architecture and implementation."
